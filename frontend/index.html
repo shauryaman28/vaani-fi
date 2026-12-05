@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vaani.Fi — Voice MSME Credit Underwriting (Interactive Demo)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* ===== Design tokens ===== */
+:root{
+  --blue:#1a73e8; --red:#ea4335; --yellow:#fbbc04; --green:#34a853;
+  --ink:#1f2430; --muted:#5f6675; --line:#e3e7ee; --bg:#f3f6fb; --card:#ffffff;
+  --radius:18px; --shadow:0 10px 30px rgba(20,30,60,.08);
+  --grad:linear-gradient(120deg,#4285f4,#9b72cb 40%,#ea4335 70%,#fbbc04);
+}
+*{box-sizing:border-box}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+body{margin:0;font-family:Inter,system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink);
+  -webkit-font-smoothing:antialiased}
+button{font-family:inherit;cursor:pointer}
+.wrap{max-width:1180px;margin:0 auto;padding:18px 18px 40px}
+
+/* ===== Header ===== */
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  padding:6px 2px 18px}
+.brand{display:flex;align-items:center;gap:10px}
+.logo{font-weight:800;font-size:22px;letter-spacing:-.5px;display:flex;align-items:center;gap:7px}
+.spark{width:22px;height:22px;flex:none}
+.logo .fi{color:var(--muted);font-weight:700}
+.tag{font-size:12.5px;color:var(--muted);margin-top:2px}
+.langsel{display:flex;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px}
+.langsel button{border:0;background:transparent;padding:7px 13px;border-radius:999px;font-size:13px;font-weight:600;color:var(--muted)}
+.langsel button.on{background:var(--blue);color:#fff}
+.restart{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:9px 15px;font-size:13px;font-weight:600;color:var(--ink)}
+
+/* ===== Stage layout ===== */
+.stage{display:grid;grid-template-columns:360px 1fr;gap:22px;align-items:start}
+@media(max-width:860px){.stage{grid-template-columns:1fr}}
+
+/* ===== Phone ===== */
+.phone-col{display:flex;flex-direction:column;align-items:center;gap:12px}
+.phone{width:340px;max-width:100%;height:688px;background:#0c1322;border-radius:42px;padding:12px;
+  box-shadow:var(--shadow);position:relative}
+.notch{position:absolute;top:18px;left:50%;transform:translateX(-50%);width:120px;height:24px;background:#0c1322;border-radius:0 0 16px 16px;z-index:5}
+.screen{position:absolute;inset:12px;background:#fff;border-radius:32px;overflow:hidden;display:none;flex-direction:column}
+.screen.active{display:flex}
+.sbar{height:34px;display:flex;align-items:center;justify-content:space-between;padding:0 20px;font-size:11px;color:var(--muted);flex:none}
+.phead{padding:4px 18px 10px;display:flex;align-items:center;gap:9px;flex:none;border-bottom:1px solid var(--line)}
+.phead .av{width:34px;height:34px;border-radius:50%;background:var(--grad);display:grid;place-items:center;flex:none}
+.phead .nm{font-weight:700;font-size:14px}
+.phead .st{font-size:11px;color:var(--green);display:flex;align-items:center;gap:4px}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--green);display:inline-block}
+.pbody{flex:1;overflow-y:auto;padding:16px 14px;display:flex;flex-direction:column;gap:12px}
+.pfoot{flex:none;border-top:1px solid var(--line);padding:10px 12px}
+
+/* welcome screen */
+.wel{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:26px;gap:10px}
+.wel .big{width:76px;height:76px}
+.wel h2{margin:6px 0 0;font-size:23px;letter-spacing:-.5px}
+.wel p{margin:0;color:var(--muted);font-size:13.5px;line-height:1.5}
+.startbtn{margin-top:16px;border:0;background:var(--blue);color:#fff;font-weight:700;font-size:15px;
+  padding:14px 26px;border-radius:999px;width:100%;box-shadow:0 8px 20px rgba(26,115,232,.3)}
+.wel .sub{font-size:11.5px;color:var(--muted)}
+
+/* chat bubbles */
+.bub{max-width:82%;padding:10px 13px;border-radius:16px;font-size:13.5px;line-height:1.45;animation:pop .25s ease}
+@keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.bub.ag{background:#eef3fe;color:#17356b;border-bottom-left-radius:5px;align-self:flex-start;position:relative}
+.bub.us{background:var(--blue);color:#fff;border-bottom-right-radius:5px;align-self:flex-end}
+.bub.ag .spk{position:absolute;right:-30px;bottom:2px;border:1px solid var(--line);background:#fff;border-radius:50%;width:26px;height:26px;display:grid;place-items:center;color:var(--blue)}
+.typing{display:flex;gap:4px;padding:12px 14px;background:#eef3fe;border-radius:16px;border-bottom-left-radius:5px;align-self:flex-start}
+.typing span{width:7px;height:7px;border-radius:50%;background:#9db4e6;animation:bl 1s infinite}
+.typing span:nth-child(2){animation-delay:.15s}.typing span:nth-child(3){animation-delay:.3s}
+@keyframes bl{0%,60%,100%{opacity:.3}30%{opacity:1}}
+
+/* input row */
+.inrow{display:flex;align-items:center;gap:8px}
+.inrow input{flex:1;border:1px solid var(--line);border-radius:999px;padding:11px 14px;font-size:13.5px;outline:none}
+.inrow input:focus{border-color:var(--blue)}
+.mic{width:44px;height:44px;border-radius:50%;border:0;background:var(--blue);color:#fff;display:grid;place-items:center;flex:none;box-shadow:0 6px 16px rgba(26,115,232,.3)}
+.mic.rec{background:var(--red);animation:pulse 1.1s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(234,67,53,.5)}70%{box-shadow:0 0 0 14px rgba(234,67,53,0)}100%{box-shadow:0 0 0 0 rgba(234,67,53,0)}}
+.hinttxt{font-size:10.5px;color:var(--muted);text-align:center;margin-top:7px}
+
+/* consent */
+.cwrap{flex:1;overflow-y:auto;padding:18px 16px}
+.cbadge{display:inline-flex;align-items:center;gap:6px;background:#e8f0fe;color:var(--blue);font-size:11px;font-weight:700;padding:5px 10px;border-radius:999px;margin-bottom:10px}
+.ccard{border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.crow{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px dashed var(--line);font-size:12.5px}
+.crow:last-child{border-bottom:0}
+.crow .k{color:var(--muted)}.crow .v{font-weight:600;text-align:right}
+.chip{display:inline-block;background:#f0f4fb;border:1px solid var(--line);border-radius:7px;padding:2px 7px;font-size:11px;margin:2px 0 2px 4px}
+.secure{display:flex;gap:8px;align-items:flex-start;background:#eafaf0;border:1px solid #bfe6cd;border-radius:11px;padding:10px;font-size:11.5px;color:#1b7a40;margin-top:4px}
+.btn2{display:flex;gap:9px;margin-top:4px}
+.btn2 button{flex:1;border-radius:12px;padding:13px;font-weight:700;font-size:14px;border:1px solid var(--line)}
+.approve{background:var(--green);color:#fff;border:0}
+.deny{background:#fff;color:var(--muted)}
+
+/* otp */
+.otpwrap{flex:1;display:flex;flex-direction:column;padding:22px 18px;gap:12px}
+.otpwrap h3{margin:4px 0 0;font-size:17px}
+.otpwrap .sm{font-size:12.5px;color:var(--muted);line-height:1.5}
+.otpbox{display:flex;gap:8px;justify-content:space-between;margin:8px 0}
+.otpbox input{width:44px;height:52px;text-align:center;font-size:20px;font-weight:700;border:1.5px solid var(--line);border-radius:11px;outline:none}
+.otpbox input:focus{border-color:var(--blue)}
+.otphint{font-size:11px;color:var(--blue);text-align:center;cursor:pointer;text-decoration:underline}
+.verify{margin-top:auto;border:0;background:var(--blue);color:#fff;font-weight:700;padding:14px;border-radius:12px;font-size:15px}
+
+/* fetching */
+.fetchwrap{flex:1;display:flex;flex-direction:column;padding:26px 20px;gap:4px}
+.fetchwrap h3{font-size:17px;margin:0 0 4px}
+.fstep{display:flex;align-items:center;gap:12px;padding:12px 0}
+.fstep .ic{width:30px;height:30px;border-radius:50%;background:#eef1f5;color:#aeb7c4;display:grid;place-items:center;font-size:14px;flex:none;transition:.3s}
+.fstep.done .ic{background:var(--green);color:#fff}
+.fstep.act .ic{background:var(--blue);color:#fff;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.fstep .lb{font-size:13.5px;font-weight:600;color:#aeb7c4;transition:.3s}
+.fstep.done .lb,.fstep.act .lb{color:var(--ink)}
+.fbar{height:8px;background:#eef1f5;border-radius:99px;overflow:hidden;margin-top:14px}
+.fbar i{display:block;height:100%;width:0;background:var(--green);transition:width .5s}
+
+/* decision */
+.decwrap{flex:1;overflow-y:auto;padding:20px 18px;text-align:center}
+.seal{width:92px;height:92px;border-radius:50%;background:#eafaf0;border:3px solid var(--green);display:grid;place-items:center;margin:6px auto 8px;font-size:44px;color:var(--green);animation:pop .4s ease}
+.decwrap h3{color:var(--green);margin:0;font-size:22px}
+.decwrap .who{color:var(--muted);font-size:13px;margin:2px 0 14px}
+.dcard{border:1px solid var(--line);border-radius:14px;padding:6px 14px;text-align:left;margin-bottom:12px}
+.drow{display:flex;justify-content:space-between;padding:11px 0;border-bottom:1px solid #f0f2f6;font-size:13.5px}
+.drow:last-child{border-bottom:0}
+.drow .k{color:var(--muted)}.drow .v{font-weight:700}
+.wa{display:flex;align-items:center;gap:9px;background:#eafaf0;border:1px solid #bfe6cd;border-radius:12px;padding:11px;font-size:12.5px;color:#1b7a40;text-align:left}
+
+/* ===== Engine panel ===== */
+.engine{display:flex;flex-direction:column;gap:16px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow)}
+.panel h4{margin:0 0 3px;font-size:14px;display:flex;align-items:center;gap:8px}
+.panel .pd{font-size:11.5px;color:var(--muted);margin:0 0 13px}
+.sandbox{font-size:10px;font-weight:700;color:#8a6d00;background:#fff7d6;border:1px solid #f0e2a0;border-radius:6px;padding:2px 7px;margin-left:auto}
+
+/* pipeline */
+.pipe{display:flex;flex-direction:column;gap:0}
+.pnode{display:flex;align-items:center;gap:12px;padding:9px 0}
+.pnode .num{width:30px;height:30px;border-radius:9px;background:#eef1f5;color:#aeb7c4;display:grid;place-items:center;font-weight:700;font-size:13px;flex:none;transition:.3s}
+.pnode.on .num{background:var(--blue);color:#fff;box-shadow:0 4px 12px rgba(26,115,232,.3)}
+.pnode.done .num{background:var(--green);color:#fff}
+.pnode .pt{font-size:13px;font-weight:600}
+.pnode .ps{font-size:11px;color:var(--muted)}
+.pconn{width:2px;height:12px;background:var(--line);margin-left:14px}
+.pconn.on{background:var(--green)}
+
+/* data grid */
+.dgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:520px){.dgrid{grid-template-columns:1fr}}
+.dbox{border:1px solid var(--line);border-radius:12px;padding:12px}
+.dbox .dh{font-size:11.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.dline{display:flex;justify-content:space-between;font-size:12.5px;padding:4px 0}
+.dline .dv{font-weight:700;opacity:0;transition:.4s}
+.dline .dv.show{opacity:1}
+
+/* score */
+.scorewrap{display:flex;align-items:center;gap:16px}
+.gauge{position:relative;width:104px;height:104px;flex:none}
+.gauge svg{transform:rotate(-90deg)}
+.gauge .val{position:absolute;inset:0;display:grid;place-items:center;flex-direction:column;font-weight:800;font-size:26px}
+.gauge .val small{display:block;font-size:10px;font-weight:600;color:var(--muted)}
+.sinfo{font-size:12.5px;color:var(--muted);line-height:1.6}
+.sinfo b{color:var(--ink)}
+
+/* cost meter */
+.cost .ctot{display:flex;align-items:baseline;gap:8px;margin-bottom:10px}
+.cost .ctot .big{font-size:30px;font-weight:800;color:var(--blue)}
+.cost .ctot .lb{font-size:12px;color:var(--muted)}
+.cline{display:flex;align-items:center;gap:8px;font-size:12.5px;padding:6px 0;border-bottom:1px dashed var(--line);opacity:.4;transition:.4s}
+.cline.on{opacity:1}
+.cline .cn{flex:1;color:var(--muted)}
+.cline .cv{font-weight:700;font-variant-numeric:tabular-nums}
+.cline .tick{width:16px;height:16px;border-radius:50%;background:#eef1f5;color:#aeb7c4;display:grid;place-items:center;font-size:9px;flex:none}
+.cline.on .tick{background:var(--green);color:#fff}
+.cfoot{font-size:11px;color:var(--muted);margin-top:10px;line-height:1.5}
+.cfoot b{color:var(--green)}
+
+footer{margin-top:26px;text-align:center;font-size:11.5px;color:var(--muted);line-height:1.6}
+footer .dline2{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center}
+.badge{display:inline-block;background:#eef3fe;color:var(--blue);border-radius:6px;padding:2px 7px;font-weight:600;font-size:10.5px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div>
+        <div class="logo">
+          <svg class="spark" viewBox="0 0 24 24"><defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4285f4"/><stop offset=".5" stop-color="#9b72cb"/><stop offset="1" stop-color="#ea4335"/></linearGradient></defs><path d="M12 2c.6 4.3 3.7 7.4 8 8-4.3.6-7.4 3.7-8 8-.6-4.3-3.7-7.4-8-8 4.3-.6 7.4-3.7 8-8z" fill="url(#g1)"/></svg>
+          VAANI<span class="fi">.FI</span>
+        </div>
+        <div class="tag">Voice-Powered MSME Credit Underwriting Agent · built on Google Gemini</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:10px;align-items:center">
+      <div class="langsel" id="langsel">
+        <button data-l="hi">हिंदी</button>
+        <button data-l="en" class="on">English</button>
+        <button data-l="ta">தமிழ்</button>
+      </div>
+      <button class="restart" id="restart">↺ Restart</button>
+    </div>
+  </header>
+
+  <div class="stage">
+    <!-- ============ PHONE ============ -->
+    <div class="phone-col">
+      <div class="phone">
+        <div class="notch"></div>
+
+        <!-- Welcome -->
+        <div class="screen active" id="s-welcome">
+          <div class="sbar"><span>9:41</span><span>Vaani.Fi</span></div>
+          <div class="wel">
+            <svg class="big" viewBox="0 0 24 24"><path d="M12 2c.6 4.3 3.7 7.4 8 8-4.3.6-7.4 3.7-8 8-.6-4.3-3.7-7.4-8-8 4.3-.6 7.4-3.7 8-8z" fill="url(#g1)"/></svg>
+            <h2 id="w-hello">नमस्ते 🙏</h2>
+            <p id="w-sub">Apply for a business loan just by speaking — in your own language. No forms, no branch visit.</p>
+            <button class="startbtn" id="startbtn">Start voice application</button>
+            <div class="sub" id="w-note">Takes under 5 minutes · 100% voice-guided</div>
+          </div>
+        </div>
+
+        <!-- Conversation -->
+        <div class="screen" id="s-chat">
+          <div class="sbar"><span>9:41</span><span>●●● 🔋</span></div>
+          <div class="phead">
+            <div class="av"><svg width="18" viewBox="0 0 24 24"><path d="M12 2c.6 4.3 3.7 7.4 8 8-4.3.6-7.4 3.7-8 8-.6-4.3-3.7-7.4-8-8 4.3-.6 7.4-3.7 8-8z" fill="#fff"/></svg></div>
+            <div><div class="nm">Vaani</div><div class="st"><span class="dot"></span><span id="st-txt">listening…</span></div></div>
+          </div>
+          <div class="pbody" id="chatbody"></div>
+          <div class="pfoot">
+            <div class="inrow">
+              <input id="userinput" placeholder="Type or tap the mic…" autocomplete="off">
+              <button class="mic" id="micbtn" title="Voice input">
+                <svg width="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 15a3 3 0 003-3V6a3 3 0 00-6 0v6a3 3 0 003 3z"/><path d="M19 11a7 7 0 01-14 0H3a9 9 0 008 8.94V23h2v-3.06A9 9 0 0021 11h-2z"/></svg>
+              </button>
+            </div>
+            <div class="hinttxt" id="michint">Tip: tap the mic to simulate a spoken reply</div>
+          </div>
+        </div>
+
+        <!-- Consent -->
+        <div class="screen" id="s-consent">
+          <div class="sbar"><span>9:43</span><span>🔒 Secure</span></div>
+          <div class="cwrap">
+            <div class="cbadge">🔒 <span id="c-badge">Account Aggregator Consent</span></div>
+            <h3 style="margin:2px 0 4px;font-size:16px" id="c-title">Share your financial data?</h3>
+            <p style="font-size:12.5px;color:var(--muted);margin:0 0 12px" id="c-desc">Vaani.Fi needs your consent to securely fetch your records via the RBI-regulated Account Aggregator framework.</p>
+            <div class="ccard">
+              <div class="crow"><span class="k" id="c-k1">Requested by (FIU)</span><span class="v">Vaani.Fi Lending</span></div>
+              <div class="crow"><span class="k" id="c-k2">Source (FIP)</span><span class="v">Your Bank · GSTN</span></div>
+              <div class="crow"><span class="k" id="c-k3">Data requested</span><span class="v" style="text-align:right"><span class="chip" id="c-d1">GST returns</span><span class="chip" id="c-d2">Bank statement · 6 mo</span></span></div>
+              <div class="crow"><span class="k" id="c-k4">Purpose</span><span class="v" id="c-purpose">Loan eligibility check</span></div>
+              <div class="crow"><span class="k" id="c-k5">Consent validity</span><span class="v" id="c-valid">1 time · expires in 24h</span></div>
+            </div>
+            <div class="secure">🛡️ <span id="c-secure">You'll approve with a one-time OTP entered securely on this screen — never spoken aloud.</span></div>
+            <div class="btn2" style="margin-top:12px">
+              <button class="deny" id="c-deny">Deny</button>
+              <button class="approve" id="c-approve">Approve &amp; share</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- OTP -->
+        <div class="screen" id="s-otp">
+          <div class="sbar"><span>9:43</span><span>🔒 Secure</span></div>
+          <div class="otpwrap">
+            <h3 id="o-title">Verify it's you</h3>
+            <p class="sm" id="o-sent">Enter the 6-digit OTP sent to your registered mobile +91 ●●●●● 43210</p>
+            <div class="otpbox" id="otpbox">
+              <input maxlength="1" inputmode="numeric"><input maxlength="1" inputmode="numeric"><input maxlength="1" inputmode="numeric"><input maxlength="1" inputmode="numeric"><input maxlength="1" inputmode="numeric"><input maxlength="1" inputmode="numeric">
+            </div>
+            <div class="otphint" id="o-demo">Autofill demo OTP</div>
+            <div class="secure" style="margin-top:4px">🔐 <span id="o-note">For your security, OTPs are typed here and are never requested by voice.</span></div>
+            <button class="verify" id="o-verify">Verify &amp; continue</button>
+          </div>
+        </div>
+
+        <!-- Fetching -->
+        <div class="screen" id="s-fetch">
+          <div class="sbar"><span>9:44</span><span>●●● 🔋</span></div>
+          <div class="fetchwrap">
+            <h3 id="f-title">Reviewing your profile…</h3>
+            <p style="font-size:12.5px;color:var(--muted);margin:0 0 6px" id="f-sub">This usually takes a few seconds.</p>
+            <div class="fstep" id="fs-1"><div class="ic">✓</div><div class="lb">KYC verified</div></div>
+            <div class="fstep" id="fs-2"><div class="ic">✓</div><div class="lb">GST returns fetched</div></div>
+            <div class="fstep" id="fs-3"><div class="ic">✓</div><div class="lb">Bank cash-flow via Account Aggregator</div></div>
+            <div class="fstep" id="fs-4"><div class="ic">✓</div><div class="lb">Gemini credit scoring</div></div>
+            <div class="fbar"><i id="fbar"></i></div>
+          </div>
+        </div>
+
+        <!-- Decision -->
+        <div class="screen" id="s-decision">
+          <div class="sbar"><span>9:44</span><span>●●● 🔋</span></div>
+          <div class="decwrap">
+            <div class="seal">✓</div>
+            <h3 id="d-badge">Loan Approved</h3>
+            <div class="who" id="d-who">Based on your GST &amp; bank records</div>
+            <div class="dcard">
+              <div class="drow"><span class="k" id="d-k1">Approved amount</span><span class="v">₹3,00,000</span></div>
+              <div class="drow"><span class="k" id="d-k2">Interest rate</span><span class="v">14.5% p.a.</span></div>
+              <div class="drow"><span class="k" id="d-k3">Tenure</span><span class="v">24 months</span></div>
+              <div class="drow"><span class="k" id="d-k4">Monthly EMI</span><span class="v" id="d-emi">₹14,481</span></div>
+            </div>
+            <div class="wa">💬 <span id="d-wa">A summary has been sent to your WhatsApp in your language.</span></div>
+            <button class="verify" style="background:var(--green);margin-top:14px" id="d-restart">Start another application</button>
+          </div>
+        </div>
+      </div>
+      <div style="font-size:11px;color:var(--muted);text-align:center;max-width:320px">
+        📱 Borrower app (phone) speaks in the selected language.
+      </div>
+    </div>
+
+    <!-- ============ ENGINE ============ -->
+    <div class="engine">
+      <div class="panel">
+        <h4>⚙️ LangGraph underwriting pipeline</h4>
+        <p class="pd">The agent's 5-node state machine. Nodes light up live as the borrower progresses.</p>
+        <div class="pipe" id="pipe">
+          <div class="pnode" id="n1"><div class="num">1</div><div><div class="pt">Greeting</div><div class="ps">Language detect · intro</div></div></div>
+          <div class="pconn" id="c12"></div>
+          <div class="pnode" id="n2"><div class="num">2</div><div><div class="pt">KYC Capture</div><div class="ps">Name · business · PAN (by voice)</div></div></div>
+          <div class="pconn" id="c23"></div>
+          <div class="pnode" id="n3"><div class="num">3</div><div><div class="pt">Loan Intent</div><div class="ps">Amount · purpose · tenure</div></div></div>
+          <div class="pconn" id="c34"></div>
+          <div class="pnode" id="n4"><div class="num">4</div><div><div class="pt">Data Fetch</div><div class="ps">Consent → GSTN + AA pull</div></div></div>
+          <div class="pconn" id="c45"></div>
+          <div class="pnode" id="n5"><div class="num">5</div><div><div class="pt">Decision</div><div class="ps">Gemini score → approve/decline</div></div></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h4>📊 Borrower data pulled <span class="sandbox">SANDBOX DATA</span></h4>
+        <p class="pd">Fetched after consent. In production these come from GSTN &amp; Sahamati AA; here, labeled sample data.</p>
+        <div class="dgrid">
+          <div class="dbox">
+            <div class="dh">🧾 GST profile</div>
+            <div class="dline"><span>GSTIN</span><span class="dv" data-d>09ABCDE…1Z5</span></div>
+            <div class="dline"><span>Annual turnover</span><span class="dv" data-d>₹46.2 L</span></div>
+            <div class="dline"><span>Filing regularity</span><span class="dv" data-d>11/12 on time</span></div>
+            <div class="dline"><span>Vintage</span><span class="dv" data-d>3.4 years</span></div>
+          </div>
+          <div class="dbox">
+            <div class="dh">🏦 Bank cash-flow</div>
+            <div class="dline"><span>Avg. balance</span><span class="dv" data-d>₹1.18 L</span></div>
+            <div class="dline"><span>Monthly inflow</span><span class="dv" data-d>₹3.9 L</span></div>
+            <div class="dline"><span>Inflow/outflow</span><span class="dv" data-d>1.24×</span></div>
+            <div class="dline"><span>Cheque bounces</span><span class="dv" data-d>0 / 6 mo</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h4>🎯 Gemini credit assessment</h4>
+        <p class="pd">Score synthesized from GST regularity, cash-flow stability and declared intent.</p>
+        <div class="scorewrap">
+          <div class="gauge">
+            <svg width="104" height="104"><circle cx="52" cy="52" r="44" fill="none" stroke="#eef1f5" stroke-width="10"/><circle id="arc" cx="52" cy="52" r="44" fill="none" stroke="#34a853" stroke-width="10" stroke-linecap="round" stroke-dasharray="276.5" stroke-dashoffset="276.5"/></svg>
+            <div class="val"><span id="scoreval">—</span><small>of 900</small></div>
+          </div>
+          <div class="sinfo" id="sinfo">
+            <b>Awaiting data…</b><br>Run the application to generate a live assessment.
+          </div>
+        </div>
+      </div>
+
+      <div class="panel cost">
+        <h4>💰 Unit cost per underwritten loan <span class="sandbox">LIVE METER</span></h4>
+        <p class="pd">Accrues as each step runs — the granular economics judges asked for.</p>
+        <div class="ctot"><span class="big" id="costtot">₹0.00</span><span class="lb">total cost to underwrite this loan</span></div>
+        <div id="costlist">
+          <div class="cline" data-c="stt"><span class="tick">✓</span><span class="cn">Speech-to-text (voice in)</span><span class="cv">₹2.40</span></div>
+          <div class="cline" data-c="llm"><span class="tick">✓</span><span class="cn">Gemini reasoning (LLM tokens)</span><span class="cv">₹0.85</span></div>
+          <div class="cline" data-c="tts"><span class="tick">✓</span><span class="cn">Text-to-speech (voice out)</span><span class="cv">₹1.60</span></div>
+          <div class="cline" data-c="aa"><span class="tick">✓</span><span class="cn">Account Aggregator data pull</span><span class="cv">₹10.00</span></div>
+          <div class="cline" data-c="gstn"><span class="tick">✓</span><span class="cn">GSTN return fetch</span><span class="cv">₹2.00</span></div>
+          <div class="cline" data-c="wa"><span class="tick">✓</span><span class="cn">WhatsApp decision notice</span><span class="cv">₹0.68</span></div>
+          <div class="cline" data-c="infra"><span class="tick">✓</span><span class="cn">Cloud Run compute</span><span class="cv">₹1.50</span></div>
+        </div>
+        <div class="cfoot">≈ <b>₹19.03</b> per loan vs. ₹400–₹1,500 manual underwriting cost at a typical NBFC. <b>Gross margin lift at scale.</b></div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <div class="dline2">
+      <span class="badge">Interactive demo</span>
+      <span class="badge">Gemini + LangGraph</span>
+      <span class="badge">Team ASH · Vaani.Fi</span>
+    </div>
+    <div style="margin-top:8px">Hosted demo simulates the voice journey (browser mic &amp; live Gemini run in the full app — see the GitHub repo). AA &amp; GSTN shown with labeled sandbox data.</div>
+  </footer>
+</div>
+
+<script>
+/* ================= i18n ================= */
+const I18N = {
+  en:{code:'en-IN',hello:'Namaste 🙏',sub:"Apply for a business loan just by speaking — in your own language. No forms, no branch visit.",start:'Start voice application',note:'Takes under 5 minutes · 100% voice-guided',
+    micHint:'Tip: tap the mic to simulate a spoken reply',listening:'listening…',
+    conv:{greeting:"Namaste! I'm Vaani, your voice loan assistant. To begin, could you tell me your name?",
+      askBusiness:"Nice to meet you, {name}. What kind of business do you run?",
+      askAmount:"Got it. How much loan amount do you need?",
+      askPurpose:"And what will you use this loan for?",
+      askTenure:"Understood. Over how many months would you like to repay?",
+      consent:"To check your eligibility, I need your permission to securely view your GST and bank records.",
+      fetching:"Thank you. Please wait a moment while I review your records.",
+      decision:"Congratulations, {name}! Based on your records, your loan is approved."},
+    samples:{name:'Rajesh Kumar',business:'I run a kirana grocery store',amount:'I need three lakh rupees',purpose:'To buy more stock for the festive season',tenure:'Twenty-four months'},
+    cbadge:'Account Aggregator Consent',ctitle:'Share your financial data?',cdesc:'Vaani.Fi needs your consent to securely fetch your records via the RBI-regulated Account Aggregator framework.',
+    ck1:'Requested by (FIU)',ck2:'Source (FIP)',ck3:'Data requested',cd1:'GST returns',cd2:'Bank statement · 6 mo',cpurpose:'Loan eligibility check',cvalid:'1 time · expires in 24h',
+    csecure:"You'll approve with a one-time OTP entered securely on this screen — never spoken aloud.",cdeny:'Deny',capprove:'Approve & share',
+    otitle:"Verify it's you",osent:'Enter the 6-digit OTP sent to your registered mobile +91 ●●●●● 43210',odemo:'Autofill demo OTP',onote:'For your security, OTPs are typed here and are never requested by voice.',overify:'Verify & continue',
+    ftitle:'Reviewing your profile…',fsub:'This usually takes a few seconds.',
+    dbadge:'Loan Approved',dwho:'Based on your GST & bank records',dk1:'Approved amount',dk2:'Interest rate',dk3:'Tenure',dk4:'Monthly EMI',dwa:'A summary has been sent to your WhatsApp in your language.',drestart:'Start another application',
+    micPh:'Type or tap the mic…'},
+  hi:{code:'hi-IN',hello:'नमस्ते 🙏',sub:'सिर्फ़ बोलकर अपने व्यापार के लिए लोन पाएँ — अपनी भाषा में। कोई फ़ॉर्म नहीं, कोई ब्रांच नहीं।',start:'वॉइस आवेदन शुरू करें',note:'5 मिनट से कम · पूरी तरह आवाज़ से',
+    micHint:'सुझाव: बोला गया जवाब देखने के लिए माइक दबाएँ',listening:'सुन रही हूँ…',
+    conv:{greeting:'नमस्ते! मैं वाणी हूँ, आपकी वॉइस लोन सहायक। शुरू करने के लिए, क्या आप अपना नाम बताएँगे?',
+      askBusiness:'आपसे मिलकर अच्छा लगा, {name}। आप कौन सा व्यापार करते हैं?',
+      askAmount:'ठीक है। आपको कितने लोन की ज़रूरत है?',
+      askPurpose:'यह लोन आप किस काम के लिए लेंगे?',
+      askTenure:'समझ गई। आप कितने महीनों में चुकाना चाहेंगे?',
+      consent:'आपकी पात्रता जाँचने के लिए, मुझे आपके GST और बैंक रिकॉर्ड सुरक्षित रूप से देखने की अनुमति चाहिए।',
+      fetching:'धन्यवाद। कृपया प्रतीक्षा करें, मैं आपके रिकॉर्ड देख रही हूँ।',
+      decision:'बधाई हो, {name}! आपके रिकॉर्ड के आधार पर, आपका लोन मंज़ूर हो गया है।'},
+    samples:{name:'राजेश कुमार',business:'मेरी किराना दुकान है',amount:'मुझे तीन लाख रुपये चाहिए',purpose:'त्योहार के लिए ज़्यादा सामान खरीदने के लिए',tenure:'चौबीस महीने'},
+    cbadge:'अकाउंट एग्रीगेटर सहमति',ctitle:'अपना वित्तीय डेटा साझा करें?',cdesc:'Vaani.Fi को RBI-विनियमित अकाउंट एग्रीगेटर के ज़रिए आपके रिकॉर्ड सुरक्षित रूप से लाने की अनुमति चाहिए।',
+    ck1:'अनुरोधकर्ता (FIU)',ck2:'स्रोत (FIP)',ck3:'माँगा गया डेटा',cd1:'GST रिटर्न',cd2:'बैंक स्टेटमेंट · 6 माह',cpurpose:'लोन पात्रता जाँच',cvalid:'1 बार · 24 घंटे में समाप्त',
+    csecure:'आप इस स्क्रीन पर सुरक्षित रूप से OTP डालकर स्वीकृति देंगे — कभी बोलकर नहीं।',cdeny:'मना करें',capprove:'स्वीकृति दें',
+    otitle:'पुष्टि करें कि यह आप हैं',osent:'आपके रजिस्टर्ड मोबाइल +91 ●●●●● 43210 पर भेजा गया 6-अंकों का OTP डालें',odemo:'डेमो OTP भरें',onote:'आपकी सुरक्षा के लिए, OTP यहाँ टाइप किया जाता है, कभी आवाज़ से नहीं माँगा जाता।',overify:'सत्यापित करें',
+    ftitle:'आपकी प्रोफ़ाइल जाँची जा रही है…',fsub:'इसमें कुछ सेकंड लगते हैं।',
+    dbadge:'लोन मंज़ूर',dwho:'आपके GST और बैंक रिकॉर्ड के आधार पर',dk1:'मंज़ूर राशि',dk2:'ब्याज दर',dk3:'अवधि',dk4:'मासिक EMI',dwa:'एक सारांश आपकी भाषा में आपके WhatsApp पर भेजा गया है।',drestart:'नया आवेदन शुरू करें',
+    micPh:'टाइप करें या माइक दबाएँ…'},
+  ta:{code:'ta-IN',hello:'வணக்கம் 🙏',sub:'உங்கள் மொழியில் பேசுவதன் மூலம் வணிகக் கடன் பெறுங்கள் — படிவம் இல்லை, கிளை செல்ல வேண்டாம்.',start:'குரல் விண்ணப்பத்தைத் தொடங்கு',note:'5 நிமிடத்திற்குள் · முழுவதும் குரல் வழி',
+    micHint:'குறிப்பு: பேசிய பதிலை பார்க்க மைக்கை தட்டவும்',listening:'கேட்கிறேன்…',
+    conv:{greeting:'வணக்கம்! நான் வாணி, உங்கள் குரல் கடன் உதவியாளர். தொடங்க, உங்கள் பெயரைச் சொல்ல முடியுமா?',
+      askBusiness:'உங்களை சந்தித்ததில் மகிழ்ச்சி, {name}. நீங்கள் என்ன தொழில் செய்கிறீர்கள்?',
+      askAmount:'சரி. உங்களுக்கு எவ்வளவு கடன் தேவை?',
+      askPurpose:'இந்தக் கடனை எதற்காகப் பயன்படுத்துவீர்கள்?',
+      askTenure:'புரிந்தது. எத்தனை மாதங்களில் திருப்பிச் செலுத்த விரும்புகிறீர்கள்?',
+      consent:'உங்கள் தகுதியைச் சரிபார்க்க, உங்கள் GST மற்றும் வங்கி பதிவுகளைப் பாதுகாப்பாகப் பார்க்க அனுமதி தேவை.',
+      fetching:'நன்றி. உங்கள் பதிவுகளை சரிபார்க்கிறேன், சிறிது காத்திருக்கவும்.',
+      decision:'வாழ்த்துக்கள், {name}! உங்கள் பதிவுகளின் அடிப்படையில், உங்கள் கடன் அங்கீகரிக்கப்பட்டது.'},
+    samples:{name:'ராஜேஷ் குமார்',business:'எனக்கு ஒரு மளிகைக் கடை உள்ளது',amount:'எனக்கு மூன்று லட்சம் ரூபாய் தேவை',purpose:'பண்டிகைக்கு அதிக பொருட்கள் வாங்க',tenure:'இருபத்து நான்கு மாதங்கள்'},
+    cbadge:'கணக்கு திரட்டி ஒப்புதல்',ctitle:'உங்கள் நிதி தரவைப் பகிரவா?',cdesc:'RBI-ஒழுங்குபடுத்தப்பட்ட கணக்கு திரட்டி மூலம் உங்கள் பதிவுகளைப் பாதுகாப்பாகப் பெற Vaani.Fi-க்கு ஒப்புதல் தேவை.',
+    ck1:'கோரியவர் (FIU)',ck2:'மூலம் (FIP)',ck3:'கோரிய தரவு',cd1:'GST ரிட்டர்ன்',cd2:'வங்கி அறிக்கை · 6 மா',cpurpose:'கடன் தகுதி சரிபார்ப்பு',cvalid:'1 முறை · 24 மணி நேரத்தில் முடிவடையும்',
+    csecure:'இந்தத் திரையில் OTP-ஐப் பாதுகாப்பாகத் தட்டச்சு செய்து ஒப்புதல் அளிப்பீர்கள் — குரலில் ஒருபோதும் இல்லை.',cdeny:'மறு',capprove:'ஒப்புதல் & பகிர்',
+    otitle:'இது நீங்கள்தானா எனச் சரிபார்க்கவும்',osent:'உங்கள் பதிவு மொபைல் +91 ●●●●● 43210 க்கு அனுப்பப்பட்ட 6-இலக்க OTP-ஐ உள்ளிடவும்',odemo:'டெமோ OTP நிரப்பு',onote:'உங்கள் பாதுகாப்பிற்காக, OTP இங்கே தட்டச்சு செய்யப்படுகிறது, குரலில் கேட்கப்படுவதில்லை.',overify:'சரிபார்த்து தொடரவும்',
+    ftitle:'உங்கள் சுயவிவரம் சரிபார்க்கப்படுகிறது…',fsub:'இதற்கு சில விநாடிகள் ஆகும்.',
+    dbadge:'கடன் அங்கீகரிக்கப்பட்டது',dwho:'உங்கள் GST & வங்கி பதிவுகளின் அடிப்படையில்',dk1:'அங்கீகரிக்கப்பட்ட தொகை',dk2:'வட்டி விகிதம்',dk3:'காலம்',dk4:'மாதாந்திர EMI',dwa:'சுருக்கம் உங்கள் மொழியில் உங்கள் WhatsApp-க்கு அனுப்பப்பட்டது.',drestart:'மற்றொரு விண்ணப்பத்தைத் தொடங்கு',
+    micPh:'தட்டச்சு செய்யவும் அல்லது மைக்கைத் தட்டவும்…'}
+};
+
+/* ================= state ================= */
+let lang='en';
+let step=0;           // index into FLOW
+let answers={};
+let costAccrued=0;
+const COST={stt:2.40,llm:0.85,tts:1.60,aa:10.00,gstn:2.00,wa:0.68,infra:1.50};
+const FLOW=[
+  {key:'name',  q:'greeting',    node:1},
+  {key:'business',q:'askBusiness',node:2},
+  {key:'amount',q:'askAmount',   node:3},
+  {key:'purpose',q:'askPurpose', node:3},
+  {key:'tenure',q:'askTenure',   node:3}
+];
+
+const $=s=>document.querySelector(s);
+const $$=s=>document.querySelectorAll(s);
+function t(){return I18N[lang];}
+
+/* ================= TTS ================= */
+function speak(text){
+  try{
+    if(!('speechSynthesis' in window))return;
+    speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(text.replace(/[🙏💬🔒🛡️🔐✓]/g,''));
+    u.lang=t().code;u.rate=.97;u.pitch=1.02;
+    const vs=speechSynthesis.getVoices();
+    const base=t().code.split('-')[0];
+    const v=vs.find(v=>v.lang===t().code)||vs.find(v=>v.lang&&v.lang.startsWith(base));
+    if(v)u.voice=v;
+    speechSynthesis.speak(u);
+  }catch(e){}
+}
+if('speechSynthesis' in window){speechSynthesis.onvoiceschanged=()=>{};}
+
+/* ================= screen switch ================= */
+function show(id){$$('.screen').forEach(s=>s.classList.remove('active'));$('#'+id).classList.add('active');}
+
+/* ================= pipeline / score / cost ================= */
+function setNode(n,state){
+  const el=$('#n'+n);if(!el)return;
+  el.classList.remove('on','done');
+  if(state)el.classList.add(state);
+  if(state==='done'){const c=$('#c'+ (n) + (n+1));}
+}
+function lightNode(n){
+  for(let i=1;i<n;i++){$('#n'+i).classList.remove('on');$('#n'+i).classList.add('done');}
+  const conns=['c12','c23','c34','c45'];
+  for(let i=0;i<n-1;i++){$('#'+conns[i]).classList.add('on');}
+  $('#n'+n).classList.remove('done');$('#n'+n).classList.add('on');
+}
+function completeNodes(){for(let i=1;i<=5;i++){$('#n'+i).classList.remove('on');$('#n'+i).classList.add('done');}['c12','c23','c34','c45'].forEach(c=>$('#'+c).classList.add('on'));}
+function addCost(key){
+  const line=$('.cline[data-c="'+key+'"]');if(line&&!line.classList.contains('on')){line.classList.add('on');costAccrued+=COST[key];animateCost();}
+}
+function animateCost(){
+  const el=$('#costtot');const target=costAccrued;let cur=parseFloat(el.dataset.v||'0');
+  const start=cur,t0=performance.now(),dur=500;
+  function fr(now){const p=Math.min(1,(now-t0)/dur);const val=start+(target-start)*p;el.textContent='₹'+val.toFixed(2);if(p<1)requestAnimationFrame(fr);else{el.dataset.v=target;}}
+  requestAnimationFrame(fr);
+}
+function revealData(){
+  $$('[data-d]').forEach((el,i)=>setTimeout(()=>el.classList.add('show'),180*i));
+}
+function animScore(target){
+  const arc=$('#arc'),val=$('#scoreval'),C=276.5,t0=performance.now(),dur=1300;
+  function fr(now){const p=Math.min(1,(now-t0)/dur);const e=1-Math.pow(1-p,3);
+    const s=Math.round(target*e);val.textContent=s;arc.style.strokeDashoffset=C-(C*(target/900))*e;
+    if(p<1)requestAnimationFrame(fr);}
+  requestAnimationFrame(fr);
+  $('#sinfo').innerHTML='<b>Strong applicant.</b><br>Regular GST filing, healthy cash-flow ratio (1.24×) and zero bounces. Approved within policy.';
+}
+
+/* ================= conversation ================= */
+function addBubble(cls,text){
+  const b=document.createElement('div');b.className='bub '+cls;b.textContent=text;
+  if(cls==='ag'){const s=document.createElement('button');s.className='spk';s.innerHTML='🔊';s.onclick=()=>speak(text);b.appendChild(s);}
+  $('#chatbody').appendChild(b);$('#chatbody').scrollTop=1e5;return b;
+}
+function addTyping(){const d=document.createElement('div');d.className='typing';d.innerHTML='<span></span><span></span><span></span>';$('#chatbody').appendChild(d);$('#chatbody').scrollTop=1e5;return d;}
+function agentSays(text,then){
+  const ty=addTyping();$('#st-txt').textContent='typing…';
+  setTimeout(()=>{ty.remove();addBubble('ag',text);speak(text);$('#st-txt').textContent=t().listening;addCost('llm');addCost('tts');if(then)then();},900);
+}
+function askCurrent(){
+  if(step>=FLOW.length){startConsent();return;}
+  const f=FLOW[step];lightNode(f.node);
+  let q=t().conv[f.q].replace('{name}',answers.name||'');
+  agentSays(q);
+}
+function submitAnswer(txt){
+  if(!txt.trim()||step>=FLOW.length)return;
+  const f=FLOW[step];
+  addBubble('us',txt);addCost('stt');
+  answers[f.key]=txt;
+  $('#userinput').value='';
+  step++;
+  setTimeout(askCurrent,500);
+}
+
+/* ================= consent / otp / fetch / decision ================= */
+function startConsent(){
+  lightNode(4);
+  agentSays(t().conv.consent,()=>setTimeout(()=>show('s-consent'),700));
+}
+function doFetch(){
+  show('s-fetch');speak(t().conv.fetching);
+  const steps=[['fs-1',0],['fs-2',900,()=>addCost('gstn')],['fs-3',1800,()=>{addCost('aa');revealData();}],['fs-4',2900,()=>{}]];
+  steps.forEach(([id,delay,cb])=>{
+    setTimeout(()=>{const el=$('#'+id);el.classList.add('act');$('#fbar').style.width=((steps.indexOf(steps.find(s=>s[0]===id))+1)/4*100)+'%';
+      setTimeout(()=>{el.classList.remove('act');el.classList.add('done');if(cb)cb();},700);},delay);
+  });
+  setTimeout(()=>{animScore(742);},3600);
+  setTimeout(()=>{completeNodes();addCost('wa');addCost('infra');computeDecision();show('s-decision');speak(t().conv.decision.replace('{name}',answers.name||''));},4600);
+}
+function computeDecision(){
+  // EMI from ₹3,00,000 @14.5% / 24mo
+  const P=300000,r=0.145/12,n=24;
+  const emi=Math.round(P*r*Math.pow(1+r,n)/(Math.pow(1+r,n)-1));
+  $('#d-emi').textContent='₹'+emi.toLocaleString('en-IN');
+}
+
+/* ================= apply language ================= */
+function applyLang(){
+  const x=t();
+  $('#w-hello').textContent=x.hello;$('#w-sub').textContent=x.sub;$('#startbtn').textContent=x.start;$('#w-note').textContent=x.note;
+  $('#michint').textContent=x.micHint;$('#userinput').placeholder=x.micPh;
+  $('#c-badge').textContent=x.cbadge;$('#c-title').textContent=x.ctitle;$('#c-desc').textContent=x.cdesc;
+  $('#c-k1').textContent=x.ck1;$('#c-k2').textContent=x.ck2;$('#c-k3').textContent=x.ck3;$('#c-d1').textContent=x.cd1;$('#c-d2').textContent=x.cd2;
+  $('#c-purpose').textContent=x.cpurpose;$('#c-valid').textContent=x.cvalid;$('#c-secure').textContent=x.csecure;$('#c-deny').textContent=x.cdeny;$('#c-approve').textContent=x.capprove;
+  $('#o-title').textContent=x.otitle;$('#o-sent').textContent=x.osent;$('#o-demo').textContent=x.odemo;$('#o-note').textContent=x.onote;$('#o-verify').textContent=x.overify;
+  $('#f-title').textContent=x.ftitle;$('#f-sub').textContent=x.fsub;
+  $('#d-badge').textContent=x.dbadge;$('#d-who').textContent=x.dwho;$('#d-k1').textContent=x.dk1;$('#d-k2').textContent=x.dk2;$('#d-k3').textContent=x.dk3;$('#d-k4').textContent=x.dk4;$('#d-wa').textContent=x.dwa;$('#d-restart').textContent=x.drestart;
+}
+
+/* ================= reset ================= */
+function reset(){
+  step=0;answers={};costAccrued=0;
+  $('#chatbody').innerHTML='';$('#userinput').value='';
+  $('#costtot').textContent='₹0.00';$('#costtot').dataset.v=0;
+  $$('.cline').forEach(l=>l.classList.remove('on'));
+  $$('[data-d]').forEach(e=>e.classList.remove('show'));
+  $$('.pnode').forEach(n=>n.classList.remove('on','done'));$$('.pconn').forEach(c=>c.classList.remove('on'));
+  $$('.fstep').forEach(f=>f.classList.remove('act','done'));$('#fbar').style.width='0';
+  $('#arc').style.strokeDashoffset=276.5;$('#scoreval').textContent='—';
+  $('#sinfo').innerHTML='<b>Awaiting data…</b><br>Run the application to generate a live assessment.';
+  $$('#otpbox input').forEach(i=>i.value='');
+  show('s-welcome');
+}
+
+/* ================= wire up ================= */
+$('#langsel').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  lang=b.dataset.l;$$('#langsel button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+  document.documentElement.lang=lang;applyLang();reset();
+});
+$('#startbtn').onclick=()=>{show('s-chat');reset2start();};
+function reset2start(){show('s-chat');step=0;answers={};$('#chatbody').innerHTML='';askCurrent();}
+$('#restart').onclick=reset;
+$('#d-restart').onclick=reset;
+
+$('#micbtn').onclick=()=>{
+  const m=$('#micbtn');if(step>=FLOW.length)return;
+  m.classList.add('rec');$('#st-txt').textContent=t().listening;
+  const sample=t().samples[FLOW[step].key];
+  // simulate transcription appearing
+  const inp=$('#userinput');inp.value='';let i=0;
+  const iv=setInterval(()=>{inp.value=sample.slice(0,++i);if(i>=sample.length){clearInterval(iv);m.classList.remove('rec');}},32);
+};
+$('#userinput').addEventListener('keydown',e=>{if(e.key==='Enter')submitAnswer($('#userinput').value);});
+
+$('#c-approve').onclick=()=>show('s-otp');
+$('#c-deny').onclick=()=>show('s-otp'); // demo: both proceed
+$('#o-demo').onclick=()=>{const v=['4','2','9','1','7','3'];$$('#otpbox input').forEach((inp,i)=>inp.value=v[i]);};
+$('#o-verify').onclick=()=>{doFetch();};
+
+// otp auto-advance
+$$('#otpbox input').forEach((inp,i,arr)=>{
+  inp.addEventListener('input',()=>{inp.value=inp.value.replace(/\D/g,'');if(inp.value&&i<arr.length-1)arr[i+1].focus();});
+  inp.addEventListener('keydown',e=>{if(e.key==='Backspace'&&!inp.value&&i>0)arr[i-1].focus();});
+});
+
+applyLang();
+</script>
+</body>
+</html>
