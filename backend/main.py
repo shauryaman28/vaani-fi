@@ -11,8 +11,10 @@ Docs: http://localhost:8000/docs
 """
 from __future__ import annotations
 import uuid
+from pathlib import Path
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
 from . import config
@@ -23,6 +25,15 @@ from .services import consent as consent_svc
 app = FastAPI(title="Vaani.Fi API", version="1.0.0",
               description="Voice-powered MSME credit underwriting agent, built on Google Gemini.")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+
+# Serve the voice UI at the root, same-origin with the API (so the deployed
+# Cloud Run URL is the complete, Gemini-powered prototype).
+_FRONTEND = Path(__file__).resolve().parent.parent / "frontend" / "index.html"
+
+
+@app.get("/", include_in_schema=False)
+def home():
+    return FileResponse(str(_FRONTEND))
 
 # in-memory session store (swap for Supabase/Redis in prod)
 SESSIONS: dict[str, AgentState] = {}

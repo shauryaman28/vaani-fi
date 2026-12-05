@@ -49,6 +49,8 @@ def _bill(state: AgentState, item: str) -> None:
 _WORD_NUM = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6,
              "seven": 7, "eight": 8, "nine": 9, "ten": 10, "twenty": 20,
              "twenty-four": 24, "twenty four": 24, "thirty": 30, "thirty-six": 36}
+# longest keys first so "twenty-four" is matched before "four"
+_WORD_ITEMS = sorted(_WORD_NUM.items(), key=lambda kv: -len(kv[0]))
 
 
 def _regex_slots(text: str) -> dict:
@@ -60,7 +62,7 @@ def _regex_slots(text: str) -> dict:
         m = re.search(r"(\d+)\s*" + word, t)
         if m:
             out["amount"] = int(m.group(1)) * mult; break
-        for w, n in _WORD_NUM.items():
+        for w, n in _WORD_ITEMS:
             if re.search(rf"\b{w}\b\s*{word}", t):
                 out["amount"] = n * mult; break
         if "amount" in out:
@@ -74,7 +76,7 @@ def _regex_slots(text: str) -> dict:
     if m:
         out["tenure_months"] = int(m.group(1))
     else:
-        for w, n in _WORD_NUM.items():
+        for w, n in _WORD_ITEMS:
             if re.search(rf"\b{w}\b\s*(month|months)", t):
                 out["tenure_months"] = n; break
     return out

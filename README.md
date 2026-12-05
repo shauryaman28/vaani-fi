@@ -113,6 +113,20 @@ With `USE_SANDBOX=true` (the default) the app runs **end-to-end with no external
 
 ---
 
+## Deploy to Google Cloud Run
+
+The API and the voice UI ship as one container (UI at `/`, API docs at `/docs`). With the `gcloud` CLI authenticated to your project:
+
+```bash
+gcloud run deploy vaani-fi \
+  --source . \
+  --region asia-south1 \
+  --allow-unauthenticated \
+  --set-env-vars "USE_SANDBOX=true,GEMINI_MODEL=gemini-3.8-flash,GEMINI_API_KEY=YOUR_KEY"
+```
+
+Cloud Run builds the `Dockerfile`, deploys, and returns a public HTTPS URL — that URL is the live, Gemini-powered prototype. (Prefer Secret Manager or the Cloud Run console for the key in production rather than `--set-env-vars`.)
+
 ## Project layout
 
 ```
