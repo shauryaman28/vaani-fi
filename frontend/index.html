@@ -241,7 +241,7 @@ footer .dline2{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap;jus
                 <svg width="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 15a3 3 0 003-3V6a3 3 0 00-6 0v6a3 3 0 003 3z"/><path d="M19 11a7 7 0 01-14 0H3a9 9 0 008 8.94V23h2v-3.06A9 9 0 0021 11h-2z"/></svg>
               </button>
             </div>
-            <div class="hinttxt" id="michint">Tip: tap the mic to simulate a spoken reply</div>
+            <div class="hinttxt" id="michint">Tap the mic and speak — or type</div>
           </div>
         </div>
 
@@ -404,7 +404,7 @@ footer .dline2{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap;jus
 /* ================= i18n ================= */
 const I18N = {
   en:{code:'en-IN',hello:'Namaste 🙏',sub:"Apply for a business loan just by speaking — in your own language. No forms, no branch visit.",start:'Start voice application',note:'Takes under 5 minutes · 100% voice-guided',
-    micHint:'Tip: tap the mic to simulate a spoken reply',listening:'listening…',
+    micHint:'Tap the mic and speak — or type',listening:'listening…',
     conv:{greeting:"Namaste! I'm Vaani, your voice loan assistant. To begin, could you tell me your name?",
       askBusiness:"Nice to meet you, {name}. What kind of business do you run?",
       askAmount:"Got it. How much loan amount do you need?",
@@ -422,7 +422,7 @@ const I18N = {
     dbadge:'Loan Approved',dwho:'Based on your GST & bank records',dk1:'Approved amount',dk2:'Interest rate',dk3:'Tenure',dk4:'Monthly EMI',dwa:'A summary has been sent to your WhatsApp in your language.',drestart:'Start another application',
     micPh:'Type or tap the mic…'},
   hi:{code:'hi-IN',hello:'नमस्ते 🙏',sub:'सिर्फ़ बोलकर अपने व्यापार के लिए लोन पाएँ — अपनी भाषा में। कोई फ़ॉर्म नहीं, कोई ब्रांच नहीं।',start:'वॉइस आवेदन शुरू करें',note:'5 मिनट से कम · पूरी तरह आवाज़ से',
-    micHint:'सुझाव: बोला गया जवाब देखने के लिए माइक दबाएँ',listening:'सुन रही हूँ…',
+    micHint:'माइक दबाकर अपनी भाषा में बोलें — या टाइप करें',listening:'सुन रही हूँ…',
     conv:{greeting:'नमस्ते! मैं वाणी हूँ, आपकी वॉइस लोन सहायक। शुरू करने के लिए, क्या आप अपना नाम बताएँगे?',
       askBusiness:'आपसे मिलकर अच्छा लगा, {name}। आप कौन सा व्यापार करते हैं?',
       askAmount:'ठीक है। आपको कितने लोन की ज़रूरत है?',
@@ -440,7 +440,7 @@ const I18N = {
     dbadge:'लोन मंज़ूर',dwho:'आपके GST और बैंक रिकॉर्ड के आधार पर',dk1:'मंज़ूर राशि',dk2:'ब्याज दर',dk3:'अवधि',dk4:'मासिक EMI',dwa:'एक सारांश आपकी भाषा में आपके WhatsApp पर भेजा गया है।',drestart:'नया आवेदन शुरू करें',
     micPh:'टाइप करें या माइक दबाएँ…'},
   ta:{code:'ta-IN',hello:'வணக்கம் 🙏',sub:'உங்கள் மொழியில் பேசுவதன் மூலம் வணிகக் கடன் பெறுங்கள் — படிவம் இல்லை, கிளை செல்ல வேண்டாம்.',start:'குரல் விண்ணப்பத்தைத் தொடங்கு',note:'5 நிமிடத்திற்குள் · முழுவதும் குரல் வழி',
-    micHint:'குறிப்பு: பேசிய பதிலை பார்க்க மைக்கை தட்டவும்',listening:'கேட்கிறேன்…',
+    micHint:'மைக்கை தட்டி உங்கள் மொழியில் பேசுங்கள் — அல்லது தட்டச்சு செய்யுங்கள்',listening:'கேட்கிறேன்…',
     conv:{greeting:'வணக்கம்! நான் வாணி, உங்கள் குரல் கடன் உதவியாளர். தொடங்க, உங்கள் பெயரைச் சொல்ல முடியுமா?',
       askBusiness:'உங்களை சந்தித்ததில் மகிழ்ச்சி, {name}. நீங்கள் என்ன தொழில் செய்கிறீர்கள்?',
       askAmount:'சரி. உங்களுக்கு எவ்வளவு கடன் தேவை?',
@@ -708,15 +708,33 @@ function reset2start(){ if(LIVE){liveStart();return;} show('s-chat');step=0;answ
 $('#restart').onclick=reset;
 $('#d-restart').onclick=reset;
 
-$('#micbtn').onclick=()=>{
+/* ---- real microphone STT (Web Speech API) with graceful fallback ---- */
+let recog=null, recognizing=false;
+function micFallback(){
   const m=$('#micbtn');
   const sample=LIVE?liveSample():(step<FLOW.length?t().samples[FLOW[step].key]:'');
   if(!sample)return;
   m.classList.add('rec');$('#st-txt').textContent=t().listening;
-  // simulate transcription appearing
   const inp=$('#userinput');inp.value='';let i=0;
   const iv=setInterval(()=>{inp.value=sample.slice(0,++i);if(i>=sample.length){clearInterval(iv);m.classList.remove('rec');}},32);
-};
+}
+function startVoiceInput(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  const m=$('#micbtn'), inp=$('#userinput');
+  if(!SR){return micFallback();}                 // browser has no STT -> simulate
+  if(recognizing){try{recog.stop();}catch(e){}return;}   // tap again to stop
+  try{
+    try{speechSynthesis.cancel();}catch(e){}       // silence the agent before listening
+    recog=new SR();recog.lang=t().code;recog.interimResults=true;recog.continuous=false;recog.maxAlternatives=1;
+    inp.value='';recognizing=true;m.classList.add('rec');$('#st-txt').textContent=t().listening;
+    let finalText='';
+    recog.onresult=(e)=>{let interim='';for(let i=e.resultIndex;i<e.results.length;i++){const tr=e.results[i][0].transcript;if(e.results[i].isFinal)finalText+=tr;else interim+=tr;}inp.value=(finalText||interim);};
+    recog.onerror=(e)=>{recognizing=false;m.classList.remove('rec');$('#st-txt').textContent=t().listening;if(e.error==='not-allowed'||e.error==='service-not-allowed'){$('#michint').textContent='Mic blocked — allow mic access or just type';}};
+    recog.onend=()=>{recognizing=false;m.classList.remove('rec');$('#st-txt').textContent=t().listening;const txt=inp.value.trim();if(txt)submitAnswer(txt);};
+    recog.start();
+  }catch(e){recognizing=false;m.classList.remove('rec');micFallback();}
+}
+$('#micbtn').onclick=startVoiceInput;
 $('#userinput').addEventListener('keydown',e=>{if(e.key==='Enter')submitAnswer($('#userinput').value);});
 
 $('#c-approve').onclick=()=>{
