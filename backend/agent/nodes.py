@@ -9,6 +9,7 @@ import json
 import re
 from .state import AgentState
 from . import gemini_client as gem
+from . import i18n
 from ..services import consent as consent_svc
 from ..services import account_aggregator as aa
 from ..services import gstn
@@ -53,6 +54,24 @@ _WORD_NUM = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6,
 _WORD_ITEMS = sorted(_WORD_NUM.items(), key=lambda kv: -len(kv[0]))
 
 
+# phrases people wrap a name in, stripped so we keep just the name
+_NAME_NOISE = [
+    "mera naam", "my name is", "i am ", "i'm ", "this is ", "myself ",
+    "naam ", " hai", " hoon", " hu", "मेरा नाम", "मेरा", "नाम", "मैं",
+    "हूँ", "हूं", "है", "என் பெயர்", "பெயர்", "நான்",
+]
+
+
+def _clean_name(text: str) -> str:
+    """Strip "mera naam ... hai" / "my name is ..." wrappers, keep the name."""
+    t = " " + (text or "").strip() + " "
+    for noise in _NAME_NOISE:
+        t = re.sub(re.escape(noise), " ", t, flags=re.IGNORECASE)
+    t = re.sub(r"\s+", " ", t).strip(" .,।!?")
+    words = t.split()
+    return " ".join(words[:3]) if words else (text or "").strip()
+
+
 def _regex_slots(text: str) -> dict:
     """Best-effort slot extraction without an LLM (digits + common words)."""
     t = text.lower()
@@ -84,41 +103,43 @@ def _regex_slots(text: str) -> dict:
 
 # ─── Node 1: Greeting (+ language detect) ────────────────────
 def greeting_node(state: AgentState) -> AgentState:
-    lang = state.get("borrower", {}).get("language", "hi")
-    name = state.get("borrower", {}).get("name")
+    lang = state.get("borrower", {}).get("language", "en")
     if state.get("turn_input"):
         _heard(state, state["turn_input"])
-        # extract the name from the first utterance via Gemini
+        # extract the name from the first utterance via Gemini, then clean it
         parsed = gem.understand(
-            system="Extract the person's name from their reply. Return JSON {\"name\": \"...\"}.",
+            system="Extract ONLY the person's name from their reply (no extra words). "
+                   "Return JSON {\"name\": \"...\"}.",
             user=state["turn_input"], as_json=True,
         )
         try:
-            name = json.loads(parsed).get("name") or state["turn_input"]
+            extracted = json.loads(parsed).get("name")
         except Exception:
-            name = state["turn_input"]
+            extracted = None
+        name = _clean_name(extracted or state["turn_input"])
         state.setdefault("borrower", {})["name"] = name
         state["stage"] = "kyc"
-        _say(state, f"Nice to meet you, {name}. What kind of business do you run?")
+        _say(state, i18n.t(lang, "nice_to_meet", name=name))
     else:
-        _say(state, "Namaste! I'm Vaani, your voice loan assistant. "
-                    "To begin, could you tell me your name?")
+        _say(state, i18n.t(lang, "greeting"))
         state["stage"] = "greeting"
     return state
 
 
 # ─── Node 2: KYC capture ─────────────────────────────────────
 def kyc_node(state: AgentState) -> AgentState:
+    lang = state.get("borrower", {}).get("language", "en")
     _heard(state, state.get("turn_input", ""))
     state.setdefault("borrower", {})["business_type"] = state.get("turn_input", "")
     state["stage"] = "intent"
     state["awaiting_slot"] = "amount"
-    _say(state, "Got it. How much loan amount do you need?")
+    _say(state, i18n.t(lang, "ask_amount"))
     return state
 
 
 # ─── Node 3: Loan intent ─────────────────────────────────────
 def intent_node(state: AgentState) -> AgentState:
+    lang = state.get("borrower", {}).get("language", "en")
     _heard(state, state.get("turn_input", ""))
     loan = state.setdefault("loan", {})
     # Gemini parses free-form "three lakh rupees" → 300000, etc.
@@ -151,9 +172,9 @@ def intent_node(state: AgentState) -> AgentState:
     missing = [k for k in order if not loan.get(k)]
     if missing:
         prompts = {
-            "amount": "How much loan amount do you need?",
-            "purpose": "And what will you use this loan for?",
-            "tenure_months": "Over how many months would you like to repay?",
+            "amount": i18n.t(lang, "ask_amount"),
+            "purpose": i18n.t(lang, "ask_purpose"),
+            "tenure_months": i18n.t(lang, "ask_tenure"),
         }
         state["awaiting_slot"] = missing[0]
         _say(state, prompts[missing[0]])
@@ -161,8 +182,7 @@ def intent_node(state: AgentState) -> AgentState:
     else:
         state["awaiting_slot"] = None
         state["stage"] = "fetch"
-        _say(state, "To check your eligibility, I need your permission to securely "
-                    "view your GST and bank records.")
+        _say(state, i18n.t(lang, "consent"))
     return state
 
 
@@ -202,11 +222,10 @@ def decision_node(state: AgentState) -> AgentState:
         tenure_months=loan.get("tenure_months", 24),
     )
     # Gemini writes a short, borrower-friendly rationale in their language
-    lang = state.get("borrower", {}).get("language", "hi")
+    lang = state.get("borrower", {}).get("language", "en")
     rationale = gem.understand(
-        system=(f"In {state.get('borrower',{}).get('language','Hindi')}, write ONE warm "
-                f"sentence telling the applicant their loan decision and the key reason. "
-                f"Be concrete and kind."),
+        system=(f"In {i18n.lang_name(lang)}, write ONE warm sentence telling the "
+                f"applicant their loan decision and the key reason. Be concrete and kind."),
         user=json.dumps(result),
     )
     result["rationale"] = rationale or result.get("rationale", "")
@@ -214,10 +233,9 @@ def decision_node(state: AgentState) -> AgentState:
 
     name = state.get("borrower", {}).get("name", "")
     if result["approved"]:
-        _say(state, f"Congratulations, {name}! Based on your records, your loan is approved.")
+        _say(state, i18n.t(lang, "approved", name=name))
     else:
-        _say(state, f"Thank you, {name}. Based on your current records we can't approve "
-                    f"this amount yet, but here's what would help.")
+        _say(state, i18n.t(lang, "declined", name=name))
 
     # notify via WhatsApp (sandbox-safe)
     whatsapp.send_decision(state.get("borrower", {}), result)
